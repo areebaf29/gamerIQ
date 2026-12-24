@@ -32,10 +32,22 @@ Features: playtime, sleep, gaming days, rage level, productivity drop.
 
 ## Run locally
 ```bash
-pip install flask flask-cors scikit-learn pandas numpy
+pip install -r requirements.txt
 python app.py
 ```
 Open http://127.0.0.1:5000 . It trains the models on startup and creates `gamer.db` on first run. (Checked in a clean Python environment: the three pages load and the model-info endpoint responds.)
+
+## Tests
+
+```bash
+pip install -r requirements.txt pytest
+python -m pytest tests -q      # 14 tests for the rule helpers and the generator
+```
+
+The tests cover the productivity-drop formula and its cap, each way a prediction
+is labelled High risk, the engagement bands at their edges, and the invariants of
+the generated dataset (columns, the 24-hour rule, determinism). A GitHub Actions
+workflow runs the same command on every push and pull request.
 
 ## Tech
 Python, Flask, scikit-learn, pandas, NumPy, SQLite, HTML/JavaScript.
