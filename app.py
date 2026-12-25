@@ -163,6 +163,15 @@ def predict():
     req = ["name","age","gender","player_category","playtime","sleep","gaming_days","game_type","rage_level"]
     missing = [f for f in req if f not in data]
     if missing: return jsonify({"error":f"Missing:{missing}"}),400
+    # The form posts numbers, but the endpoint is JSON and can be called directly.
+    # Without this, "8" (a string) made the range checks raise TypeError and return 500.
+    numeric = ["age", "playtime", "sleep", "gaming_days", "rage_level"]
+    try:
+        for key in numeric:
+            data[key] = float(data[key])
+    except (TypeError, ValueError):
+        return jsonify({"error": "age, playtime, sleep, gaming_days and rage_level must be numbers"}), 400
+
     pt,sl = data["playtime"],data["sleep"]
     if not(0.5<=pt<=16): return jsonify({"error":"Playtime must be 0.5–16 hrs"}),400
     if not(3<=sl<=12):   return jsonify({"error":"Sleep must be 3–12 hrs"}),400
@@ -802,4 +811,6 @@ load();
 </script></body></html>"""
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    # Debug is opt-in: the Werkzeug debugger can run code, so it should not be on
+    # by default on a machine reachable from the network.
+    app.run(debug=os.environ.get("GAMERIQ_DEBUG") == "1")
