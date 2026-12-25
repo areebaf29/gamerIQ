@@ -35,18 +35,21 @@ Features: playtime, sleep, gaming days, rage level, productivity drop.
 pip install -r requirements.txt
 python app.py
 ```
-Open http://127.0.0.1:5000 . It trains the models on startup and creates `gamer.db` on first run. (Checked in a clean Python environment: the three pages load and the model-info endpoint responds.)
+Debug mode is off by default; set `GAMERIQ_DEBUG=1` to turn it on while
+developing. Open http://127.0.0.1:5000 . It trains the models on startup and creates `gamer.db` on first run. (Checked in a clean Python environment: the three pages load and the model-info endpoint responds.)
 
 ## Tests
 
 ```bash
 pip install -r requirements.txt pytest
-python -m pytest tests -q      # 14 tests for the rule helpers and the generator
+python -m pytest tests -q      # 26 tests for the rule helpers, the generator and /predict
 ```
 
 The tests cover the productivity-drop formula and its cap, each way a prediction
-is labelled High risk, the engagement bands at their edges, and the invariants of
-the generated dataset (columns, the 24-hour rule, determinism). A GitHub Actions
+is labelled High risk, the engagement bands at their edges, the invariants of the
+generated dataset (columns, the 24-hour rule, determinism), and the /predict
+endpoint: missing fields, numbers sent as strings, out-of-range values and the
+24-hour rule, each answered with a 400 and a message rather than a 500. A GitHub Actions
 workflow runs the same command on every push and pull request.
 
 ## Tech
