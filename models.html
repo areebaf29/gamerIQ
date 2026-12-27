@@ -118,7 +118,7 @@ canvas{max-height:280px;}
       </div>
     </div>
     <div class="explain" style="margin-top:1rem;">
-      <strong>How it works:</strong> K-Means groups players into 3 clusters by finding natural groupings in the feature space. Each dot is one synthetic gamer. Colour shows their cluster. The clusters are named by average playtime: under 4h = Low Engagement, 4–8h = Balanced, over 8h = High Engagement.
+      <strong>How it works:</strong> K-Means groups players into 3 clusters by finding natural groupings in playtime and sleep together. Each dot is one synthetic gamer. Colour shows their cluster. The clusters are named by average playtime: under 4h = Low Engagement, 4–8h = Balanced, over 8h = High Engagement.
     </div>
   </div>
 </div>
@@ -233,7 +233,7 @@ async function loadAndRender() {
   }
 
   const scatter1 = km.scatter.map(p => ({ x: p.playtime, y: p.sleep,   _c: p.cluster }));
-  const scatter2 = km.scatter.map(p => ({ x: p.playtime, y: p.rage_level || Math.random()*9+1, _c: p.cluster }));
+  const scatter2 = km.scatter.map(p => ({ x: p.playtime, y: p.rage_level, _c: p.cluster }));
 
   function makeScatterDatasets(points) {
     const groups = { 'Low Engagement': [], 'Balanced': [], 'High Engagement': [] };
@@ -258,10 +258,11 @@ async function loadAndRender() {
     }
   });
 
-  // Scatter 2: Playtime vs Rage — re-use scatter data with rage approximated
+  // Scatter 2: Playtime vs Rage. The rage level of each point comes from the
+  // data; it used to be drawn at random, so the chart showed noise.
   const sc2pts = km.scatter.map(p => ({
     x: p.playtime,
-    y: p.addiction === 'High' ? Math.random()*3+7 : Math.random()*6+1,
+    y: p.rage_level,
     _c: p.cluster
   }));
   new Chart(document.getElementById('kmScatter2Chart'), {
