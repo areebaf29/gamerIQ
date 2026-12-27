@@ -9,8 +9,8 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from app import (addiction_label, calc_productivity_drop, cluster_of,
-                 fit_clusters, generate_dataset)
+from app import (addiction_label, calc_productivity_drop, cluster_label,
+                 generate_dataset)
 
 
 def test_professional_players_are_assumed_to_have_no_productivity_drop():
@@ -60,14 +60,12 @@ def test_a_large_productivity_drop_alone_marks_high_risk():
     assert addiction_label(1, 9, 1, 49) == "Low"
 
 
-def test_clusters_are_fitted_and_named_by_mean_playtime():
-    df = generate_dataset(500)
-    km, mapping = fit_clusters(df)
-    assert sorted(mapping.values()) == ["Balanced", "High Engagement", "Low Engagement"]
-    means = {mapping[c]: float(km.cluster_centers_[c][0]) for c in mapping}
-    assert means["Low Engagement"] < means["Balanced"] < means["High Engagement"]
-    assert cluster_of(km, mapping, 1.0, 8.0) == "Low Engagement"
-    assert cluster_of(km, mapping, 15.0, 6.0) == "High Engagement"
+def test_engagement_bands_are_inclusive_at_the_edges():
+    assert cluster_label(0) == "Low Engagement"
+    assert cluster_label(3.99) == "Low Engagement"
+    assert cluster_label(4) == "Balanced"
+    assert cluster_label(8) == "Balanced"
+    assert cluster_label(8.01) == "High Engagement"
 
 
 def test_the_generated_dataset_has_the_documented_shape_and_labels():
