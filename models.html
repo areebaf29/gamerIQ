@@ -99,7 +99,7 @@ canvas{max-height:280px;}
   <div class="section">
     <div class="sec-header">
       <span class="sec-icon">📊</span>
-      <span class="sec-title">K-Means — Engagement Clusters</span>
+      <span class="sec-title">Engagement Groups — Playtime Rule</span>
       <span class="sec-acc acc-km">Unsupervised</span>
     </div>
     <div class="cluster-legend">
@@ -118,7 +118,7 @@ canvas{max-height:280px;}
       </div>
     </div>
     <div class="explain" style="margin-top:1rem;">
-      <strong>How it works:</strong> K-Means groups players into 3 clusters by finding natural groupings in playtime and sleep together. Each dot is one synthetic gamer. Colour shows their cluster. The clusters are named by average playtime: under 4h = Low Engagement, 4–8h = Balanced, over 8h = High Engagement.
+      <strong>How it works:</strong> the engagement group is a playtime rule, not a fitted clustering model: under 4h = Low Engagement, 4–8h = Balanced, over 8h = High Engagement. Each dot is one synthetic gamer and the colour shows the group. Because the rule reads one column, the groups form straight vertical bands.
     </div>
   </div>
 </div>
@@ -225,7 +225,7 @@ async function loadAndRender() {
     options: { responsive: true, plugins: { legend: { labels: { color: '#aaa' } } } }
   });
 
-  // ── K-Means scatter 1: Playtime vs Sleep ──
+  // ── Engagement groups: playtime vs sleep ──
   function clusterColor(c) {
     if (c === 'Low Engagement') return '#60a5fa';
     if (c === 'Balanced')       return '#4ade80';
