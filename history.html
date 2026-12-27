@@ -86,14 +86,20 @@ function filter(){
   render(rows);
 }
 
+// A name is typed by whoever posts to /predict and is stored as-is. It must
+// reach the table as text, never as markup.
+function esc(v){
+  return String(v===undefined||v===null?'':v).replace(/[&<>"']/g,
+    c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
 function render(rows){
   if(!rows.length){document.getElementById('tbody').innerHTML='<tr><td colspan="15" class="empty">No records found.</td></tr>';return;}
   document.getElementById('tbody').innerHTML=rows.map(r=>`<tr>
     <td style="color:#444">${r.id}</td>
-    <td><span class="av">${r.name[0].toUpperCase()}</span>${r.name}</td>
+    <td><span class="av">${(r.name||'?').charAt(0).toUpperCase()}</span>${esc(r.name)}</td>
     <td>${r.age}</td><td>${r.gender}</td>
     <td><span style="font-size:11px;padding:2px 8px;border-radius:20px;background:${r.player_category==='Professional'?'#0f2d1a':'#0f1d3a'};color:${r.player_category==='Professional'?'#4ade80':'#60a5fa'}">${r.player_category}</span></td>
-    <td>${r.game_type}</td>
+    <td>${esc(r.game_type)}</td>
     <td>${r.playtime}h</td><td>${r.sleep}h</td><td>${r.gaming_days}d</td><td>${r.rage_level}</td>
     <td>${r.productivity_drop}%</td>
     <td><span class="${badge('add',r.addiction)}">${r.addiction}</span></td>
