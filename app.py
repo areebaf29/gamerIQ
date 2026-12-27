@@ -575,16 +575,22 @@ function filt(){{
   if(fc) rows=rows.filter(r=>r.cluster===fc);
   render(rows);
 }}
+// A name is typed by whoever posts to /predict and is stored as-is. It must
+// reach the table as text, never as markup.
+function esc(v){{
+  return String(v===undefined||v===null?'':v).replace(/[&<>"']/g,
+    c=>({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}}[c]));
+}}
 function render(rows){{
   if(!rows.length){{document.getElementById('tbody').innerHTML='<tr><td colspan="15" class="empty">No records found.</td></tr>';return;}}
   document.getElementById('tbody').innerHTML=rows.map(r=>{{
     const agree=r.addiction_lr===r.addiction_rf;
     return`<tr>
       <td style="color:#d1d5db">${{r.id}}</td>
-      <td><span class="av">${{r.name[0].toUpperCase()}}</span>${{r.name}}</td>
+      <td><span class="av">${{(r.name||'?').charAt(0).toUpperCase()}}</span>${{esc(r.name)}}</td>
       <td>${{r.age}}</td>
       <td><span style="font-size:11px;padding:2px 8px;border-radius:20px;background:${{r.player_category==='Professional'?'#f0fdf4':'#eff6ff'}};color:${{r.player_category==='Professional'?'#16a34a':'#1d4ed8'}};font-weight:600">${{r.player_category}}</span></td>
-      <td>${{r.game_type}}</td>
+      <td>${{esc(r.game_type)}}</td>
       <td><strong>${{r.playtime}}h</strong></td><td>${{r.sleep}}h</td><td>${{r.rage_level}}</td><td>${{r.productivity_drop}}%</td>
       <td><span class="${{badge('a',r.addiction_lr)}}">${{r.addiction_lr}}</span></td>
       <td><span class="${{badge('a',r.addiction_rf)}}">${{r.addiction_rf}}</span></td>
