@@ -42,14 +42,17 @@ developing. Open http://127.0.0.1:5000 . It trains the models on startup and cre
 
 ```bash
 pip install -r requirements.txt pytest
-python -m pytest tests -q      # 26 tests for the rule helpers, the generator and /predict
+python -m pytest tests -q      # 32 tests for the rule helpers, the generator, the clusters and /predict
 ```
 
 The tests cover the productivity-drop formula and its cap, each way a prediction
-is labelled High risk, the engagement bands at their edges, the invariants of the
-generated dataset (columns, the 24-hour rule, determinism), and the /predict
-endpoint: missing fields, numbers sent as strings, out-of-range values and the
-24-hour rule, each answered with a 400 and a message rather than a 500. A GitHub Actions
+is labelled High risk, the fitted K-Means clusters and their playtime naming, the
+invariants of the generated dataset (columns, the 24-hour rule, determinism), and
+the /predict endpoint: missing fields, numbers sent as strings, an age outside
+10-60, a category, gender or game type that is not one of the listed values, an
+empty or overlong name, a body that is not JSON, out-of-range values and the
+24-hour rule, each answered with a 400 and a message rather than a 500. One test
+also holds the history page to escaping a stored name instead of rendering it. A GitHub Actions
 workflow runs the same command on every push and pull request.
 
 ## Tech
