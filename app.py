@@ -54,6 +54,9 @@ def cluster_of(km, mapping, playtime, sleep):
     return mapping[int(km.predict([[playtime, sleep]])[0])]
 
 FEATURES = ["playtime","sleep","gaming_days","rage_level","productivity_drop"]
+GENDERS = ["Male","Female","Other"]
+CATEGORIES = ["Casual","Professional"]
+GAME_TYPES = ["FPS","RPG","MOBA","Sports","Puzzle","Battle Royale"]
 
 # =============================================================================
 # Generate dataset
@@ -179,8 +182,11 @@ init_db()
 # =============================================================================
 @app.route("/predict",methods=["POST","OPTIONS"])
 def predict():
-    data = request.get_json()
-    if not data: return jsonify({"error":"No JSON body"}),400
+    # silent: a POST that is not JSON answers with this error instead of Flask's
+    # HTML 415 page.
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not data:
+        return jsonify({"error":"No JSON body"}),400
     req = ["name","age","gender","player_category","playtime","sleep","gaming_days","game_type","rage_level"]
     missing = [f for f in req if f not in data]
     if missing: return jsonify({"error":f"Missing:{missing}"}),400
@@ -192,6 +198,18 @@ def predict():
             data[key] = float(data[key])
     except (TypeError, ValueError):
         return jsonify({"error": "age, playtime, sleep, gaming_days and rage_level must be numbers"}), 400
+
+    # The form constrains these; the endpoint is JSON and can be called directly.
+    name = str(data["name"]).strip()
+    if not (1 <= len(name) <= 60):
+        return jsonify({"error":"Name must be 1–60 characters"}),400
+    if not(10<=data["age"]<=60): return jsonify({"error":"Age must be 10–60"}),400
+    if data["gender"] not in GENDERS:
+        return jsonify({"error":"Gender must be one of: " + ", ".join(GENDERS)}),400
+    if data["player_category"] not in CATEGORIES:
+        return jsonify({"error":"Player category must be one of: " + ", ".join(CATEGORIES)}),400
+    if data["game_type"] not in GAME_TYPES:
+        return jsonify({"error":"Game type must be one of: " + ", ".join(GAME_TYPES)}),400
 
     pt,sl = data["playtime"],data["sleep"]
     if not(0.5<=pt<=16): return jsonify({"error":"Playtime must be 0.5–16 hrs"}),400
@@ -214,7 +232,7 @@ def predict():
         (name,age,gender,player_category,playtime,sleep,gaming_days,game_type,
          rage_level,productivity_drop,addiction_lr,addiction_rf,player_type,cluster)
         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-        (data["name"],data["age"],data["gender"],data["player_category"],
+        (name,data["age"],data["gender"],data["player_category"],
          pt,sl,data["gaming_days"],data["game_type"],data["rage_level"],
          prod,add_lr,add_rf,ply,cluster))
     conn.commit(); conn.close()
@@ -223,10 +241,13 @@ def predict():
                     "player_type":ply,"cluster":cluster,"productivity_drop":prod,
                     "models_agree": add_lr==add_rf})
 
+RECORDS_LIMIT = 200  # the table grows with every prediction; the page shows the newest
+
 @app.route("/records",methods=["GET","OPTIONS"])
 def records():
     conn=get_db()
-    rows=conn.execute("SELECT * FROM gamer_data ORDER BY id DESC").fetchall()
+    rows=conn.execute("SELECT * FROM gamer_data ORDER BY id DESC LIMIT ?",
+                      (RECORDS_LIMIT,)).fetchall()
     conn.close()
     return jsonify([dict(r) for r in rows])
 
