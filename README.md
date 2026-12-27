@@ -42,11 +42,11 @@ developing. Open http://127.0.0.1:5000 . It trains the models on startup and cre
 
 ```bash
 pip install -r requirements.txt pytest
-python -m pytest tests -q      # 32 tests for the rule helpers, the generator, the clusters and /predict
+python -m pytest tests -q      # 32 tests for the rule helpers, the generator, the engagement groups and /predict
 ```
 
 The tests cover the productivity-drop formula and its cap, each way a prediction
-is labelled High risk, the fitted K-Means clusters and their playtime naming, the
+is labelled High risk, the engagement groups at their playtime edges, the
 invariants of the generated dataset (columns, the 24-hour rule, determinism), and
 the /predict endpoint: missing fields, numbers sent as strings, an age outside
 10-60, a category, gender or game type that is not one of the listed values, an
