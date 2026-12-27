@@ -38,10 +38,20 @@ def addiction_label(playtime, sleep, rage, prod):
     if prod >= 50:                  return "High"
     return "Low"
 
-def cluster_label(playtime):
-    if playtime < 4:  return "Low Engagement"
-    if playtime <= 8: return "Balanced"
-    return "High Engagement"
+# The models page describes K-Means clusters named by their average playtime.
+# That is what this is: a fitted model, not a threshold on one column.
+KM_FEATURES = ["playtime", "sleep"]
+KM_LABELS = ["Low Engagement", "Balanced", "High Engagement"]  # by mean playtime
+
+
+def fit_clusters(df, k=len(KM_LABELS)):
+    km = KMeans(n_clusters=k, n_init=10, random_state=42).fit(df[KM_FEATURES].to_numpy())
+    order = np.argsort(km.cluster_centers_[:, 0])  # leftmost centroid = lowest playtime
+    return km, {int(c): KM_LABELS[i] for i, c in enumerate(order)}
+
+
+def cluster_of(km, mapping, playtime, sleep):
+    return mapping[int(km.predict([[playtime, sleep]])[0])]
 
 FEATURES = ["playtime","sleep","gaming_days","rage_level","productivity_drop"]
 
@@ -100,7 +110,8 @@ def train_models():
     dt_acc = float(dt.score(Xte2, yte2))
     print(f"[ML] Decision Tree       : {dt_acc:.2%}")
 
-    # --- K-Means sample ---
+    # --- K-Means ---
+    km, km_map = fit_clusters(df)
     idx = [int(i) for i in np.random.choice(len(df),min(300,len(df)),replace=False)]
 
     lr_info = {
@@ -122,15 +133,25 @@ def train_models():
         "class_counts":{cls:int((df["player_type"]==cls).sum()) for cls in le_ply.classes_},
     }
     km_info = {
+        # rage_level travels with each point: the second scatter plots playtime
+        # against it, and without it the chart drew random heights.
         "scatter":[{"playtime":round(float(df["playtime"].iloc[i]),2),
                     "sleep":round(float(df["sleep"].iloc[i]),2),
+                    "rage_level":int(df["rage_level"].iloc[i]),
                     "prod":round(float(df["productivity_drop"].iloc[i]),1),
-                    "cluster":cluster_label(float(df["playtime"].iloc[i]))} for i in idx],
+                    "cluster":cluster_of(km, km_map,
+                                         float(df["playtime"].iloc[i]),
+                                         float(df["sleep"].iloc[i]))} for i in idx],
+        "centroids":[{"cluster":km_map[int(c)],
+                      "playtime":round(float(km.cluster_centers_[c][0]),2),
+                      "sleep":round(float(km.cluster_centers_[c][1]),2)}
+                     for c in range(len(km.cluster_centers_))],
+        "inertia":round(float(km.inertia_),2),
     }
-    return lr,le_add,sc,rf,dt,le_ply,lr_info,rf_info,dt_info,km_info
+    return lr,le_add,sc,rf,dt,le_ply,km,km_map,lr_info,rf_info,dt_info,km_info
 
 print("\n[ML] Training models...")
-LR,LE_ADD,SCALER,RF,DT,LE_PLY,LR_INFO,RF_INFO,DT_INFO,KM_INFO = train_models()
+LR,LE_ADD,SCALER,RF,DT,LE_PLY,KM,KM_MAP,LR_INFO,RF_INFO,DT_INFO,KM_INFO = train_models()
 N_ROWS = LR_INFO["train_size"] + LR_INFO["test_size"]  # rows actually used for training/testing
 print("[ML] All models ready.\n")
 
@@ -186,7 +207,7 @@ def predict():
     add_lr  = LE_ADD.inverse_transform(LR.predict(Xs))[0]
     add_rf  = LE_ADD.inverse_transform(RF.predict(X))[0]
     ply     = LE_PLY.inverse_transform(DT.predict(X))[0]
-    cluster = cluster_label(pt)
+    cluster = cluster_of(KM, KM_MAP, pt, sl)
 
     conn=get_db()
     conn.execute("""INSERT INTO gamer_data
@@ -378,8 +399,8 @@ def page_predict():
         <p class="ii-d">Casual &lt;3h · Competitive 3–6h · Hardcore &gt;6h/day.</p>
         <span class="tag tdt">{DT_INFO["accuracy"]}% test accuracy</span></div></div>
       <div class="ii"><div style="font-size:20px;flex-shrink:0;margin-top:2px">📊</div><div>
-        <p class="ii-t">Engagement Cluster (playtime rule)</p>
-        <p class="ii-d">Low &lt;4h · Balanced 4–8h · High Engagement &gt;8h/day.</p>
+        <p class="ii-t">Engagement Cluster — K-Means</p>
+        <p class="ii-d">Fitted on playtime and sleep together, then named by each cluster's average playtime: lowest = Low Engagement, middle = Balanced, highest = High Engagement.</p>
         <span class="tag tkm">3 clusters</span></div></div>
       <div class="ii"><div style="font-size:20px;flex-shrink:0;margin-top:2px">📉</div><div>
         <p class="ii-t">Productivity Drop — Auto</p>
@@ -679,7 +700,7 @@ canvas{{max-height:260px;}}
 
   <!-- K-Means -->
   <div class="sec">
-    <div class="sh"><span class="si">📊</span><span class="st">Engagement Clusters</span><span class="sa akm">3 clusters · playtime rule</span></div>
+    <div class="sh"><span class="si">📊</span><span class="st">Engagement Clusters</span><span class="sa akm">3 clusters · fitted</span></div>
     <div class="leg">
       <div class="li"><div class="ld" style="background:#6366f1"></div>Low Engagement (&lt;4h)</div>
       <div class="li"><div class="ld" style="background:#16a34a"></div>Balanced (4–8h)</div>
@@ -689,7 +710,7 @@ canvas{{max-height:260px;}}
       <div class="card"><p class="ct">Playtime vs Sleep (training data)</p><canvas id="km1"></canvas></div>
       <div class="card"><p class="ct">Playtime vs Productivity Drop</p><canvas id="km2"></canvas></div>
     </div>
-    <div class="exp"><strong>Clusters:</strong> Each dot = one synthetic gamer. Colour = cluster. Clusters are assigned by fixed playtime thresholds (under 4h, 4 to 8h, over 8h), so they form vertical bands. No K-Means model is fitted.</div>
+    <div class="exp"><strong>Clusters:</strong> Each dot = one synthetic gamer. Colour = the cluster a fitted K-Means model put them in, using playtime and sleep together, so the groups are not straight vertical bands. Each cluster is named by its average playtime: lowest = Low Engagement, middle = Balanced, highest = High Engagement.</div>
   </div>
 </div>
 
