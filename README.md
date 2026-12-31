@@ -42,7 +42,7 @@ developing. Open http://127.0.0.1:5000 . It trains the models on startup and cre
 
 ```bash
 pip install -r requirements.txt pytest
-python -m pytest tests -q      # 32 tests for the rule helpers, the generator, the engagement groups and /predict
+python -m pytest tests -q      # 37 tests for the rule helpers, the generator, the engagement groups and /predict
 ```
 
 The tests cover the productivity-drop formula and its cap, each way a prediction
